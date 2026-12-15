@@ -29,6 +29,7 @@ public sealed class SnippetInfo
     public string FolderName { get; set; } = "";
     public string PreviewOneLine => (Preview ?? "").Replace("\r", "").Replace('\n', ' ');
     public string TagText => Tags.Length == 0 ? "" : string.Join("  ", Tags.Select(t => "#" + t));
+    public string MetaText => (FolderName + "   " + TagText).Trim();
 }
 
 public sealed class FormField

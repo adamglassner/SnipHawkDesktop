@@ -78,16 +78,18 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path screenshots)) { exit 0 }
-          $tmp = Join-Path $env:RUNNER_TEMP 'shots'
-          Copy-Item screenshots $tmp -Recurse
           git config user.name 'github-actions'
           git config user.email 'github-actions@users.noreply.github.com'
-          git checkout --orphan screenshots-tmp
+          $wt = Join-Path $env:RUNNER_TEMP 'shots-branch'
+          git worktree add --detach $wt
+          Push-Location $wt
+          git checkout --orphan screenshots-tmp --quiet
           git rm -rf . --quiet
-          Copy-Item "$tmp/*" . -Recurse
+          Copy-Item (Join-Path $env:GITHUB_WORKSPACE 'screenshots/*') . -Recurse
           git add *.png
           git commit -m "Screenshots for ${{ github.sha }}" --quiet
           git push -f origin HEAD:screenshots
+          Pop-Location
 
       - name: Package
         if: steps.ver.outputs.release == 'true'
