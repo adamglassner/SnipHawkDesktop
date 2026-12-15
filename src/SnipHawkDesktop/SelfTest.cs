@@ -82,6 +82,33 @@ public static class SelfTest
             });
         }
 
+        Try("snippets made on this PC", () =>
+        {
+            LocalSnippets.Reset();
+            LocalSnippets.All.Clear();
+            LocalSnippets.Upsert(new LocalSnippet { Name = "lcl", Body = "Made on [[%d(YYYY)]]" });
+            LocalSnippets.Upsert(new LocalSnippet { Name = "brb", Body = "Back in five" });
+            var settings = new AppSettings { Source = "file" };
+            var l2 = new Library(settings);
+            l2.Apply(SnipEngine.Resource("sample.json"));
+            Check("PC snippets added", l2.Snippets.Count == 8, l2.Snippets.Count.ToString());
+            var lcl = l2.ByName("lcl");
+            Check("PC snippet expands", lcl != null && lcl.Local && l2.Engine.Expand(lcl.Id, new ExpandOptions()).PlainText == "Made on " + DateTime.Now.Year);
+            Check("PC snippet folder", lcl?.FolderName == LocalSnippets.FolderName, lcl?.FolderName ?? "");
+            var brb = l2.ByName("brb");
+            Check("PC snippet replaces SnipHawk's", brb != null && brb.Local && l2.Engine.Expand(brb.Id, new ExpandOptions()).PlainText == "Back in five");
+            Check("extension still has brb", l2.ExtensionHas("brb") && !l2.ExtensionHas("lcl"));
+            Check("preview in words", l2.Engine.Preview("Hi [[%me(name)]]").Contains("Pat Example") || l2.Engine.Preview("Hi [[%me(name)]]").Contains("name"), l2.Engine.Preview("Hi [[%me(name)]]"));
+            using (var pack = System.Text.Json.JsonDocument.Parse(LocalSnippets.BuildPack()))
+            {
+                var r = pack.RootElement;
+                Check("pack for SnipHawk", r.GetProperty("type").GetString() == "sniphawk-pack" && r.GetProperty("pack").GetProperty("id").GetString() == "sniphawk-desktop" && r.GetProperty("snippets").GetArrayLength() == 2);
+            }
+            LocalSnippets.Reset();
+            Check("PC snippets saved to disk", LocalSnippets.All.Count == 2 && File.Exists(LocalSnippets.FilePath));
+            LocalSnippets.All.Clear(); LocalSnippets.Save(); LocalSnippets.Reset();
+        });
+
         Try("hotkeys", () =>
         {
             Check("hotkey Shift+Space", Hotkey.Parse("Shift+Space", default) == new Hotkey(Mods.Shift, 0x20));

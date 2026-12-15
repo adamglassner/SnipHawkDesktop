@@ -37,6 +37,13 @@ public static class Screens
             Save((FrameworkElement)form.Content, Path.Combine(dir, $"form-{theme}.png"));
             form.Close();
 
+            var ed = new SnippetEditor(new LocalSnippet { Name = ";thx", Body = "Thanks for reaching out, [[%input(First name)]]!\n\nI'll get back to you by [[%d(dddd|+1 business day)]].\n\n[[%me(name)]]", Tags = { "email" }, Favorite = true }, true)
+                { WindowStartupLocation = WindowStartupLocation.Manual, Left = 40, Top = 40 };
+            ed.Show();
+            await Settle();
+            Save((FrameworkElement)ed.Content, Path.Combine(dir, $"editor-{theme}.png"));
+            ed.Close();
+
             var pick = new PickerWindow(lib.Snippets);
             pick.Show();
             await Settle();

@@ -128,5 +128,7 @@
   function folders() { return JSON.stringify(data.folders.map((f) => ({ id: f.id, name: f.name, parentId: f.parentId || '' }))); }
   function settings() { return JSON.stringify(data.settings); }
 
-  g.SHDesk = { load, find, byId, fields, expand, list, folders, settings };
+  function preview(body) { return core().humanize(String(body || ''), lookup); }
+
+  g.SHDesk = { load, find, byId, fields, expand, list, folders, settings, preview };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

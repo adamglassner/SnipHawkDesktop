@@ -27,6 +27,7 @@ New-Item -ItemType Directory -Force $data | Out-Null
 $env:SNIPHAWK_DESKTOP_DATA = $data
 $sample = Join-Path $data 'sample.json'
 Copy-Item src/SnipHawkDesktop/Assets/sample.json $sample
+'[{"id":"d_test1","name":"lcl","body":"Made on this PC"}]' | Set-Content (Join-Path $data 'my-snippets.json')
 @{ Source = 'file'; SourceFile = $sample; StartWithWindows = $false; SkipBrowsers = $true; TrayTipShown = $true } | ConvertTo-Json | Set-Content (Join-Path $data 'settings.json')
 
 $app = Start-Process $Exe -ArgumentList '--hidden' -PassThru
@@ -42,6 +43,8 @@ Start-Sleep -Milliseconds 600
 [K]::Word(';ty'); [K]::Tap(0x20); Start-Sleep -Milliseconds 1200
 [K]::Tap(0x0D)
 [K]::Word('sig'); [K]::ShiftSpace(); Start-Sleep -Milliseconds 1800
+[K]::Tap(0x0D)
+[K]::Word('lcl'); [K]::ShiftSpace(); Start-Sleep -Milliseconds 1200
 
 $edit = [K]::FindWindowEx($np.MainWindowHandle, [IntPtr]::Zero, 'Edit', $null)
 if ($edit -eq [IntPtr]::Zero) { $edit = [K]::FindWindowEx($np.MainWindowHandle, [IntPtr]::Zero, 'RichEditD2DPT', $null) }
@@ -61,7 +64,7 @@ try {
 Stop-Process -Id $np.Id -Force -ErrorAction SilentlyContinue
 Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
-$expected = "Be right back!`r`nThank you! `r`nThanks,`r`nPat Example`r`nAnalyst"
+$expected = "Be right back!`r`nThank you! `r`nThanks,`r`nPat Example`r`nAnalyst`r`nMade on this PC"
 $ok = $text -eq $expected
 "## End-to-end (Notepad)`n- Result: $(if ($ok) { 'PASS' } else { 'FAIL' })`n``````n$text`n``````" >> $env:GITHUB_STEP_SUMMARY
 if (-not $ok) { Write-Host "::error::Notepad text didn't match. Expected:`n$expected"; exit 1 }

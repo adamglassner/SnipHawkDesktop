@@ -30,6 +30,7 @@ public sealed class SnippetInfo
     public string PreviewOneLine => (Preview ?? "").Replace("\r", "").Replace('\n', ' ');
     public string TagText => Tags.Length == 0 ? "" : string.Join("  ", Tags.Select(t => "#" + t));
     public string MetaText => (FolderName + "   " + TagText).Trim();
+    public bool Local => Id.StartsWith("d_", StringComparison.Ordinal);
 }
 
 public sealed class FormField
@@ -164,6 +165,16 @@ public sealed class SnipEngine
         foreach (var f in doc.RootElement.EnumerateArray())
             d[f.GetProperty("id").GetString() ?? ""] = (f.GetProperty("name").GetString() ?? "", f.GetProperty("parentId").GetString() ?? "");
         return d;
+    }
+
+    /// <summary>How a snippet's text reads, with macros in words ("(today's date)").</summary>
+    public string Preview(string body) => Call("preview", body).AsString();
+
+    /// <summary>A snippet as SnipHawk stores it (body, html, tags…), or null.</summary>
+    public JsonDocument? Raw(string id)
+    {
+        var j = Call("byId", id).AsString();
+        return j.Length == 0 ? null : JsonDocument.Parse(j);
     }
 
     public JsonDocument Settings() => JsonDocument.Parse(Call("settings").AsString());

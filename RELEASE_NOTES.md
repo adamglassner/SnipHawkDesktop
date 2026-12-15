@@ -1,9 +1,6 @@
-SnipHawk Desktop brings your SnipHawk snippets to every Windows app: Outlook, Teams, Word, Notepad and the rest.
+SnipHawk Desktop 1.1.0: make snippets right in the app.
 
-- Type an abbreviation, then press Shift+Space (or the key you use in SnipHawk)
-- Same snippets and same macros as the SnipHawk extension: dates and time zones, business days, fill-in forms, My info, clipboard, counters, unit conversions and formatted signatures
-- Snippets that expand as you type, and the snippet picker (Ctrl+Shift+Space)
-- Stays up to date with SnipHawk in your browser, or reads a backup file you choose
-- Runs by the clock; pause it for an hour or turn it off in apps you choose
-
-Install it from the Bytehawk Studio Launcher, or download the zip and run SnipHawkDesktop.exe.
+- **New snippet**: make snippets on this PC, with quick buttons for dates, times, the clipboard, the cursor spot, fill-in fields and your name, and a preview of what it puts in
+- **Edit and delete** your PC snippets; **Edit a copy** of any SnipHawk snippet to change it just for this PC
+- Your PC snippets go in an "On this PC" folder, and replace a SnipHawk snippet with the same name
+- **Send to SnipHawk**: saves your PC snippets as a pack that SnipHawk in your browser can add (Backup & restore → Add a snippet pack)

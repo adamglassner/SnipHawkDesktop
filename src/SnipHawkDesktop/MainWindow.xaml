@@ -74,11 +74,14 @@
           <TextBlock x:Name="HowTo" Margin="0,4,0,0" Foreground="{DynamicResource Ink2}" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-          <Button Style="{StaticResource Btn}" Click="Reload_Click" Margin="0,0,8,0">
+          <Button Style="{StaticResource Ghost}" Click="Reload_Click" Margin="0,0,6,0" ToolTip="Read your snippets again">
             <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72C;" Margin="0,0,8,0" VerticalAlignment="Center" /><TextBlock Text="Reload" /></StackPanel>
           </Button>
-          <Button Style="{StaticResource Primary}" Click="Picker_Click">
+          <Button Style="{StaticResource Btn}" Click="Picker_Click" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE721;" Margin="0,0,8,0" VerticalAlignment="Center" /><TextBlock Text="Snippet picker" /></StackPanel>
+          </Button>
+          <Button Style="{StaticResource Primary}" Click="New_Click" AutomationProperties.AutomationId="NewSnippet">
+            <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE710;" Margin="0,0,8,0" VerticalAlignment="Center" /><TextBlock Text="New snippet" /></StackPanel>
           </Button>
         </StackPanel>
       </Grid>
@@ -94,7 +97,12 @@
             <TextBlock x:Name="SourceText" FontWeight="SemiBold" />
             <TextBlock x:Name="SourceSub" Style="{StaticResource Hint}" Margin="0,2,0,0" />
           </StackPanel>
-          <Button Grid.Column="2" Style="{StaticResource Ghost}" Content="Change" Click="GoSettings_Click" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="SendBtn" Style="{StaticResource Btn}" Click="Send_Click" Margin="0,0,6,0" ToolTip="Save the snippets you made on this PC as a file SnipHawk in your browser can import">
+              <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE898;" Margin="0,0,8,0" VerticalAlignment="Center" /><TextBlock Text="Send to SnipHawk" /></StackPanel>
+            </Button>
+            <Button Style="{StaticResource Ghost}" Content="Change" Click="GoSettings_Click" />
+          </StackPanel>
         </Grid>
       </Border>
 
@@ -116,6 +124,7 @@
           <StackPanel Orientation="Horizontal">
             <Button Style="{StaticResource Primary}" Content="Use a backup file instead…" Click="ChooseFile_Click" />
             <Button Style="{StaticResource Btn}" Content="Check again" Margin="8,0,0,0" Click="Reload_Click" />
+            <Button Style="{StaticResource Btn}" Content="Make a snippet here" Margin="8,0,0,0" Click="New_Click" />
           </StackPanel>
           <TextBlock x:Name="EmptyProblem" Style="{StaticResource Hint}" Foreground="{DynamicResource Danger}" Margin="0,12,0,0" />
         </StackPanel>
@@ -136,6 +145,12 @@
               <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,12,0,0">
                 <Button x:Name="CopyBtn" Style="{StaticResource Primary}" Click="Copy_Click">
                   <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8C8;" Margin="0,0,8,0" VerticalAlignment="Center" /><TextBlock Text="Copy" /></StackPanel>
+                </Button>
+                <Button x:Name="EditBtn" Style="{StaticResource Btn}" Click="Edit_Click" Margin="8,0,0,0" ToolTip="Change this snippet">
+                  <StackPanel Orientation="Horizontal"><TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE70F;" Margin="0,0,8,0" VerticalAlignment="Center" /><TextBlock x:Name="EditText" Text="Edit" /></StackPanel>
+                </Button>
+                <Button x:Name="DeleteBtn" Style="{StaticResource Ghost}" Click="Delete_Click" Margin="4,0,0,0" ToolTip="Delete this snippet">
+                  <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" Foreground="{DynamicResource Danger}" />
                 </Button>
                 <TextBlock x:Name="CopyDone" Text="Copied" Foreground="{DynamicResource Ok}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" Visibility="Collapsed" />
               </StackPanel>

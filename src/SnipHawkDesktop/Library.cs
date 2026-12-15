@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows.Threading;
 
 namespace SnipHawkDesktop;
@@ -81,9 +82,10 @@ public sealed class Library : IDisposable
     /// <summary>Loads snippets from SnipHawk backup JSON.</summary>
     public void Apply(string json)
     {
+        _sourceJson = json;
         try
         {
-            Engine.Load(json);
+            Engine.Load(Merge(json));
             var folders = Engine.Folders();
             var list = Engine.List();
             foreach (var s in list)
@@ -105,6 +107,51 @@ public sealed class Library : IDisposable
             Problem = "Couldn't read your snippets: " + e.Message;
             Log.Write(Problem);
         }
+    }
+
+    private string _sourceJson = "{\"snippets\":[]}";
+
+    /// <summary>Puts your PC snippets first (in an "On this PC" folder); they replace SnipHawk snippets with the same name.</summary>
+    private static string Merge(string json)
+    {
+        var local = LocalSnippets.All;
+        if (local.Count == 0) return json;
+        var root = JsonNode.Parse(json) as JsonObject ?? new JsonObject();
+        bool cs = root["settings"]?["caseSensitive"]?.GetValueKind() == JsonValueKind.True;
+        var names = new HashSet<string>(local.Select(s => s.Name), cs ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+        var snippets = new JsonArray();
+        foreach (var s in local) snippets.Add(LocalSnippets.ToNode(s));
+        if (root["snippets"] is JsonArray src)
+            foreach (var n in src)
+            {
+                var name = n?["name"]?.GetValue<string>() ?? "";
+                if (n != null && !names.Contains(name)) snippets.Add(n.DeepClone());
+            }
+        var folders = new JsonArray { new JsonObject { ["id"] = LocalSnippets.FolderId, ["name"] = LocalSnippets.FolderName } };
+        if (root["folders"] is JsonArray f) foreach (var n in f) if (n != null) folders.Add(n.DeepClone());
+        root["snippets"] = snippets;
+        root["folders"] = folders;
+        return root.ToJsonString();
+    }
+
+    /// <summary>Call after changing your PC snippets.</summary>
+    public void RefreshLocal()
+    {
+        Apply(_sourceJson);
+        Changed?.Invoke();
+    }
+
+    /// <summary>Snippets from SnipHawk in the browser with this name (to warn before replacing one).</summary>
+    public bool ExtensionHas(string name)
+    {
+        try
+        {
+            using var d = JsonDocument.Parse(_sourceJson);
+            if (!d.RootElement.TryGetProperty("snippets", out var arr)) return false;
+            var cmp = CaseSensitive ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+            return arr.EnumerateArray().Any(x => x.TryGetProperty("name", out var n) && string.Equals(n.GetString(), name, cmp));
+        }
+        catch { return false; }
     }
 
     private static string? ReadShared(string path)

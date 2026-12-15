@@ -61,6 +61,7 @@ public partial class MainWindow : Window
         var lib = A.Library;
         var all = lib.Snippets;
         bool none = all.Count == 0;
+        SendBtn.Visibility = LocalSnippets.All.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyCard.Visibility = none ? Visibility.Visible : Visibility.Collapsed;
         SourceCard.Visibility = SearchRow.Visibility = ListCard.Visibility = none ? Visibility.Collapsed : Visibility.Visible;
         EmptyProblem.Text = lib.Problem;
@@ -116,12 +117,16 @@ public partial class MainWindow : Window
     private void ShowDetail()
     {
         var s = Snips.SelectedItem as SnippetInfo;
-        CopyBtn.IsEnabled = s != null;
+        CopyBtn.IsEnabled = EditBtn.IsEnabled = s != null;
         CopyDone.Visibility = Visibility.Collapsed;
+        DeleteBtn.Visibility = s != null && s.Local ? Visibility.Visible : Visibility.Collapsed;
+        EditText.Text = s == null || s.Local ? "Edit" : "Edit a copy";
+        EditBtn.ToolTip = s == null || s.Local ? "Change this snippet" : "This snippet comes from SnipHawk in your browser. Edit a copy that's used on this PC instead.";
         if (s == null) { DetailName.Text = ""; DetailMeta.Text = ""; DetailText.Text = ""; return; }
         DetailName.Text = s.Name;
         var bits = new List<string>();
         if (s.FolderName.Length > 0) bits.Add(s.FolderName);
+        if (!s.Local) bits.Add("From SnipHawk");
         if (s.Formatted) bits.Add("Formatted");
         if (s.Auto) bits.Add("Expands as you type");
         if (!s.Active) bits.Add("Off right now");
@@ -143,6 +148,79 @@ public partial class MainWindow : Window
     private void List_DoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => Copy_Click(sender, e);
 
     private void Reload_Click(object sender, RoutedEventArgs e) => A.Library.Reload();
+
+    /* ------------------------------------------------- your snippets on this PC */
+
+    private void New_Click(object sender, RoutedEventArgs e)
+    {
+        var s = new LocalSnippet();
+        if (SnippetEditor.Edit(this, s, true)) AfterSave(s.Id);
+    }
+
+    private void Edit_Click(object sender, RoutedEventArgs e)
+    {
+        if (Snips.SelectedItem is not SnippetInfo info) return;
+        if (info.Local)
+        {
+            var s = LocalSnippets.Get(info.Id);
+            if (s == null) return;
+            var copy = new LocalSnippet { Id = s.Id, Name = s.Name, Body = s.Body, Html = s.Html, Favorite = s.Favorite, AutoExpand = s.AutoExpand, Tags = s.Tags.ToList(), Note = s.Note };
+            if (SnippetEditor.Edit(this, copy, false)) AfterSave(copy.Id);
+            return;
+        }
+        // A SnipHawk snippet: edit a copy kept on this PC (it's used here instead of the browser's).
+        using var raw = A.Library.Engine.Raw(info.Id);
+        if (raw == null) return;
+        var r = raw.RootElement;
+        string Str(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() ?? "" : "";
+        var mine = new LocalSnippet
+        {
+            Name = info.Name, Body = Str("body"), Html = Str("html"), Note = Str("note"),
+            Favorite = info.Favorite, AutoExpand = info.Auto, Tags = info.Tags.ToList(),
+        };
+        if (SnippetEditor.Edit(this, mine, true)) AfterSave(mine.Id);
+    }
+
+    private void Delete_Click(object sender, RoutedEventArgs e)
+    {
+        if (Snips.SelectedItem is not SnippetInfo info || !info.Local) return;
+        var replaces = A.Library.ExtensionHas(info.Name);
+        var msg = replaces
+            ? $"{info.Name} will be deleted from this PC. SnipHawk in your browser has its own {info.Name}, which will be used here again."
+            : $"{info.Name} will be deleted from this PC. This can't be undone.";
+        if (Dialog.Show(this, "Delete this snippet?", msg, true, "Delete", "Cancel") != "Delete") return;
+        LocalSnippets.Delete(info.Id);
+        A.Library.RefreshLocal();
+    }
+
+    private void AfterSave(string id)
+    {
+        SearchBox.Text = "";
+        A.Library.RefreshLocal();
+        var item = A.Library.Snippets.FirstOrDefault(x => x.Id == id);
+        if (item != null && Snips.ItemsSource is IEnumerable<SnippetInfo> list)
+        {
+            var hit = list.FirstOrDefault(x => x.Id == id);
+            if (hit != null) { Snips.SelectedItem = hit; Snips.ScrollIntoView(hit); }
+        }
+    }
+
+    private void Send_Click(object sender, RoutedEventArgs e)
+    {
+        if (LocalSnippets.All.Count == 0) return;
+        var path = Path.Combine(Native.DownloadsFolder(), "SnipHawk Desktop snippets.json");
+        try { File.WriteAllText(path, LocalSnippets.BuildPack()); }
+        catch (Exception ex) { Dialog.Show(this, "Couldn't save the file", ex.Message); return; }
+        var n = LocalSnippets.All.Count;
+        var choice = Dialog.Show(this, "Saved for SnipHawk",
+            $"Your {n} snippet{(n == 1 ? "" : "s")} from this PC are in \"SnipHawk Desktop snippets.json\" in your Downloads folder.\n\n" +
+            "In your browser, open SnipHawk → Backup & restore → Add a snippet pack, and pick that file. They go into a \"From SnipHawk Desktop\" folder; sending them again later updates that folder.",
+            "OK", "Show the file");
+        if (choice == "Show the file")
+        {
+            try { Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true }); } catch { }
+        }
+    }
 
     private void Picker_Click(object sender, RoutedEventArgs e)
     {
