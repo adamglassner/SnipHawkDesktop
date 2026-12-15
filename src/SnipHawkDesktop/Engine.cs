@@ -80,7 +80,7 @@ public static class Zones
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
         try { return TimeZoneInfo.FindSystemTimeZoneById(id); } catch { }
-        try { if (TimeZoneInfo.TryConvertIanaToWindowsId(id, out var win) && win != null) return TimeZoneInfo.FindSystemTimeZoneById(win); } catch { }
+        try { if (TimeZoneInfo.TryConvertIanaIdToWindowsId(id, out var win) && win != null) return TimeZoneInfo.FindSystemTimeZoneById(win); } catch { }
         return null;
     }
 

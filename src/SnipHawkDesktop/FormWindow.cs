@@ -118,7 +118,7 @@ public sealed class FormWindow : Window
         var tb = new TextBox { Style = S("Field"), Text = DateTime.Today.ToString("M/d/yyyy") };
         var btn = new Button { Style = S("Btn"), Margin = new Thickness(8, 0, 0, 0), Padding = new Thickness(10, 6, 10, 6), Content = new TextBlock { FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Text = "" } };
         Grid.SetColumn(btn, 1);
-        var cal = new Calendar { DisplayDate = DateTime.Today, SelectedDate = DateTime.Today };
+        var cal = new System.Windows.Controls.Calendar { DisplayDate = DateTime.Today, SelectedDate = DateTime.Today };
         var pop = new Popup { Child = new Border { Background = Brushes.White, CornerRadius = new CornerRadius(8), Padding = new Thickness(4), Child = cal }, PlacementTarget = btn, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true };
         btn.Click += (_, _) => { if (TryDate(tb.Text, out var d)) { cal.SelectedDate = d; cal.DisplayDate = d; } pop.IsOpen = true; };
         cal.SelectedDatesChanged += (_, _) => { if (cal.SelectedDate is DateTime d) { tb.Text = d.ToString("M/d/yyyy"); pop.IsOpen = false; } };
