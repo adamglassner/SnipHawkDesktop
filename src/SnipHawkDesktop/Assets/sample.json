@@ -1,0 +1,15 @@
+{
+  "app": "SnipHawk",
+  "version": "1.4.1",
+  "settings": { "me": { "name": "Pat Example", "title": "Analyst" }, "holidays": ["2026-12-25"], "hotkey": "Shift+Space" },
+  "folders": [ { "id": "f1", "name": "Getting started" }, { "id": "f2", "name": "Replies", "parentId": "f1" } ],
+  "snippets": [
+    { "id": "s1", "name": "brb", "body": "Be right back!", "folderId": "f1", "favorite": true },
+    { "id": "s2", "name": "sig", "body": "Thanks,\n[[%me(name)]]\n[[%me(title)]]", "html": "<p><b style=\"color:#d97706\">Thanks,</b><br>[[%me(name)]]<br><i>[[%me(title)]]</i></p>", "folderId": "f1" },
+    { "id": "s3", "name": "tzcall", "body": "Call at [[%d(h:mm A z|@PT)]]", "folderId": "f2" },
+    { "id": "s4", "name": "due", "body": "Due [[%d(YYYY-MM-DD|from Start +3 business days)]] for [[%input(Name)]] ([[%choice(Size|Small|Large)]])", "folderId": "f2" },
+    { "id": "s5", "name": "tkt", "body": "Ticket [[%counter(T|0|100)]]: [[5 mi in km]][[%c]] end", "folderId": "f2" },
+    { "id": "s6", "name": ";ty", "body": "Thank you!", "autoExpand": true },
+    { "id": "s7", "name": "tabs", "body": "first[[%tab]]second" }
+  ]
+}

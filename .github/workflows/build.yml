@@ -1,0 +1,106 @@
+name: Build, test and release
+
+# Every push: build SnipHawk Desktop, run the self-test, take screenshots and an end-to-end test in Notepad.
+# Push to main with a <Version> in the .csproj that has no release yet: publish GitHub Release v<version>
+# with SnipHawkDesktop-<version>-win-x64.zip (the Bytehawk Studio Launcher installs and updates from it).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = ([xml](Get-Content src/SnipHawkDesktop/SnipHawkDesktop.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          "version=$v" >> $env:GITHUB_OUTPUT
+          git fetch --tags --quiet
+          $release = if ($env:GITHUB_REF -eq 'refs/heads/main' -and -not (git tag -l "v$v")) { 'true' } else { 'false' }
+          "release=$release" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v, release: $release"
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          dotnet publish src/SnipHawkDesktop/SnipHawkDesktop.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+            -p:Version=$v -p:AssemblyVersion="$v.0" -p:FileVersion="$v.0" -o dist/publish 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) {
+            Select-String -Path build.log -Pattern 'error' | Select-Object -First 40 | ForEach-Object { Write-Host "::error::$($_.Line)" }
+            exit 1
+          }
+          Copy-Item dist/publish/SnipHawkDesktop.exe dist/SnipHawkDesktop.exe
+
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $env:SNIPHAWK_DESKTOP_DATA = Join-Path $env:RUNNER_TEMP 'shd-selftest'
+          $out = Join-Path $env:RUNNER_TEMP 'selftest.txt'
+          $p = Start-Process dist/SnipHawkDesktop.exe -ArgumentList '--self-test', "`"$out`"" -Wait -PassThru
+          $lines = Get-Content $out -ErrorAction SilentlyContinue
+          $lines | Write-Host
+          "## Self-test`n``````n$($lines -join "`n")`n``````" >> $env:GITHUB_STEP_SUMMARY
+          if ($p.ExitCode -ne 0 -or -not $lines) { throw "Self-test failed (exit $($p.ExitCode))" }
+
+      - name: Screenshots
+        shell: pwsh
+        run: |
+          $env:SNIPHAWK_DESKTOP_DATA = Join-Path $env:RUNNER_TEMP 'shd-shots'
+          $p = Start-Process dist/SnipHawkDesktop.exe -ArgumentList '--screenshots', (Join-Path $PWD 'screenshots') -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; Write-Host '::warning::Screenshots timed out' }
+          Get-ChildItem screenshots -ErrorAction SilentlyContinue
+          Get-Content (Join-Path $env:SNIPHAWK_DESKTOP_DATA 'sniphawk-desktop.log') -ErrorAction SilentlyContinue
+
+      - name: End-to-end in Notepad
+        id: e2e
+        continue-on-error: true
+        shell: pwsh
+        run: ./tests/e2e.ps1
+
+      - name: Publish screenshots to the "screenshots" branch
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path screenshots)) { exit 0 }
+          $tmp = Join-Path $env:RUNNER_TEMP 'shots'
+          Copy-Item screenshots $tmp -Recurse
+          git config user.name 'github-actions'
+          git config user.email 'github-actions@users.noreply.github.com'
+          git checkout --orphan screenshots-tmp
+          git rm -rf . --quiet
+          Copy-Item "$tmp/*" . -Recurse
+          git add *.png
+          git commit -m "Screenshots for ${{ github.sha }}" --quiet
+          git push -f origin HEAD:screenshots
+
+      - name: Package
+        if: steps.ver.outputs.release == 'true'
+        shell: pwsh
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          Compress-Archive -Path dist/SnipHawkDesktop.exe -DestinationPath "dist/SnipHawkDesktop-$v-win-x64.zip" -Force
+
+      - name: Release
+        if: steps.ver.outputs.release == 'true' && steps.e2e.outcome == 'success'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $v = '${{ steps.ver.outputs.version }}'
+          gh release create "v$v" "dist/SnipHawkDesktop-$v-win-x64.zip" --title "SnipHawk Desktop $v" --notes-file RELEASE_NOTES.md --target $env:GITHUB_SHA

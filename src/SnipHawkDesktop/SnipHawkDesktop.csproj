@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>SnipHawkDesktop</RootNamespace>
+    <AssemblyName>SnipHawkDesktop</AssemblyName>
+    <ApplicationIcon>Assets\SnipHawk.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>SnipHawk Desktop</Product>
+    <Company>Bytehawk Studio</Company>
+    <Copyright>© Bytehawk Studio</Copyright>
+    <Description>SnipHawk Desktop — your SnipHawk snippets in every Windows app</Description>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Jint" Version="3.*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="js\extras.js" LogicalName="js.extras.js" />
+    <EmbeddedResource Include="js\core.js" LogicalName="js.core.js" />
+    <EmbeddedResource Include="js\bridge.js" LogicalName="js.bridge.js" />
+    <EmbeddedResource Include="Assets\SnipHawk.ico" LogicalName="SnipHawk.ico" />
+    <EmbeddedResource Include="Assets\sample.json" LogicalName="sample.json" />
+    <Resource Include="Assets\icon128.png" />
+    <Resource Include="Assets\icon32.png" />
+  </ItemGroup>
+
+</Project>
