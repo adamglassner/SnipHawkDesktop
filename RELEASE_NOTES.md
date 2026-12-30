@@ -1,3 +1,4 @@
-SnipHawk Desktop 1.1.2: uses the macro engine from SnipHawk 1.6.
+SnipHawk Desktop 1.1.3: uses the macro engine from SnipHawk 1.8.
 
-- Snippets made for SnipHawk 1.6 work here too. TaskHawk codes ([[%task]], [[%tasks]], [[%donetoday]]…) only work in the browser for now, so here they're left out of the text instead of showing as code.
+- Sections by clock time work here too: [[%if(time=after 5pm)]]…[[%endif]], before 9am, 9am-5pm.
+- [[%qr(…)]] puts in the link or text itself here (QR code pictures need a formatted box in the browser).

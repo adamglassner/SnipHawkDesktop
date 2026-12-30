@@ -12,7 +12,7 @@
     <AssemblyName>SnipHawkDesktop</AssemblyName>
     <ApplicationIcon>Assets\SnipHawk.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <Product>SnipHawk Desktop</Product>
     <Company>Bytehawk Studio</Company>
     <Copyright>© Bytehawk Studio</Copyright>
